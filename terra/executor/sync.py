@@ -18,6 +18,7 @@ class SyncExecutor(BaseExecutor):
   """
 
   def __init__(self, *arg, **kwargs):
+    self._max_workers = 1
     self._shutdown = False
     self._shutdown_lock = Lock()
 
