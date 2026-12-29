@@ -822,6 +822,26 @@ class TestSettings(TestLoggerCase):
     self.assertNotEqual(settings.test_that, os.path.expanduser('~/bar'))
     self.assertEqual(settings.test_that, '~/bar')
 
+  def test_expanduser_nested_items(self):
+    settings.configure({'test_dictionary': {'test': {
+        'data_dir': '~/data',
+        'label': '~/data',
+        'cached_file': ExpandedString('~/file'),
+    }}})
+
+    for name, entry in settings.test_dictionary.items():
+      with self.subTest(name=name):
+        self.assertEqual(entry['data_dir'], os.path.expanduser('~/data'))
+        self.assertEqual(entry['label'], '~/data')
+        self.assertEqual(entry['cached_file'], '~/file')
+
+  def test_expanduser_item_variables_once(self):
+    settings.configure({'data_dir': '${ROOT}/data'})
+    with EnvironmentContext(ROOT='~/${NAME}', NAME='expanded'):
+      expected = os.path.expanduser('~/${NAME}/data')
+      self.assertEqual(settings['data_dir'], expected)
+      self.assertEqual(settings.data_dir, expected)
+
   def test_expanduser_once(self):
     settings.configure({'test_dir': ExpandedString('~/foo'),
                         'test_file': '~/bar'})
