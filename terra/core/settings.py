@@ -954,6 +954,14 @@ class ExpandedString(str):
 
 
 class Settings(ObjectDict):
+  def __getitem__(self, name):
+    # Item access must leave lazy settings_property functions unevaluated.
+    val = super().__getitem__(name)
+    if (isinstance(val, str) and not isinstance(val, ExpandedString)
+        and isinstance(name, str) and name.endswith(tuple(filename_suffixes))):
+      return os.path.expanduser(os.path.expandvars(val))
+    return val
+
   def __getattr__(self, name):
     '''
     ``__getitem__`` that will evaluate @settings_property functions, and cache
@@ -966,7 +974,9 @@ class Settings(ObjectDict):
     # the settings_property evaluation has to be here.
 
     try:
-      val = super().__getattr__(name)
+      # Read the raw value so path variables are only expanded once.
+      node, key = self._findnode(name)
+      val = dict.__getitem__(node, key)
       if isfunction(val) and getattr(val, 'settings_property', None):
         # Ok this ONE line is a bit of a hack :( But I argue it's specific to
         # this singleton implementation, so I approve!
